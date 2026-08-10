@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>설비팀 CAPEX 투자사업 관리 시스템</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navigation Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-600 rounded-lg text-white">
+                    <i class="fa-solid me-0 fa-industry text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">설비팀 CAPEX 관리 시스템</h1>
+                    <p class="text-xs text-slate-400 mt-1">Facility Investment Project Management</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div id="user-status-badge" class="hidden sm:flex items-center space-x-2 bg-slate-800 text-xs px-3 py-1.5 rounded-full border border-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="user-id-display" class="text-slate-300 font-mono">연결 중...</span>
+                </div>
+                <button onclick="openProjectModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm px-4 py-2 rounded-lg shadow flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>신규 사업 등록</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Top Summary Cards (KPIs) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Projects Card -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">총 투자사업 수</p>
+                    <h3 id="kpi-total-count" class="text-2xl font-bold text-slate-900 mt-1">0 <span class="text-sm font-normal text-slate-500">건</span></h3>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                    <i class="fa-solid fa-list-check text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Total Budget Card -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">총 배정 예산</p>
+                    <h3 id="kpi-total-budget" class="text-2xl font-bold text-slate-900 mt-1">0 <span class="text-sm font-normal text-slate-500">만원</span></h3>
+                </div>
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i class="fa-solid fa-sack-dollar text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Total Executed Card -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">총 집행 금액</p>
+                    <h3 id="kpi-total-executed" class="text-2xl font-bold text-emerald-600 mt-1">0 <span class="text-sm font-normal text-slate-500">만원</span></h3>
+                </div>
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i class="fa-solid fa-receipt text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Total Progress Rate Card -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">전체 집행률</p>
+                    <span id="kpi-execution-rate-text" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">0%</span>
+                </div>
+                <div class="mt-3">
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div id="kpi-execution-rate-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search & Filter Controls -->
+        <section class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" oninput="applyFilters()" placeholder="사업명, PM, 협력업체 검색..." class="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <!-- Type Filter -->
+                <select id="filter-type" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option value="">구분 (전체)</option>
+                    <option value="신규도입">신규도입</option>
+                    <option value="노후교체">노후교체</option>
+                    <option value="합리화/개조">합리화/개조</option>
+                    <option value="안전/환경">안전/환경</option>
+                    <option value="기타">기타</option>
+                </select>
+
+                <!-- Status Filter -->
+                <select id="filter-status" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option value="">상태 (전체)</option>
+                    <option value="검토중">검토중</option>
+                    <option value="승인완료">승인완료</option>
+                    <option value="발주완료">발주완료</option>
+                    <option value="시공/입고">시공/입고</option>
+                    <option value="시운전">시운전</option>
+                    <option value="자산화/완료">자산화/완료</option>
+                </select>
+            </div>
+
+            <!-- View Toggle & Refresh -->
+            <div class="flex items-center space-x-2 self-end md:self-auto">
+                <button onclick="resetFilters()" title="필터 초기화" class="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 text-sm">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Project List Section -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50">
+                <h2 class="font-bold text-slate-800 flex items-center space-x-2">
+                    <span>투자사업 목록</span>
+                    <span id="filtered-count-badge" class="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+                </h2>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-xs font-semibold tracking-wider">
+                        <tr>
+                            <th class="px-6 py-3.5">상태</th>
+                            <th class="px-6 py-3.5">구분</th>
+                            <th class="px-6 py-3.5">프로젝트명</th>
+                            <th class="px-6 py-3.5 text-right">총 예산 (만원)</th>
+                            <th class="px-6 py-3.5 text-right">집행 금액 (만원)</th>
+                            <th class="px-6 py-3.5 text-center">집행률</th>
+                            <th class="px-6 py-3.5">담당 PM</th>
+                            <th class="px-6 py-3.5">목표 완료일</th>
+                            <th class="px-6 py-3.5 text-center">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projects-table-body" class="divide-y divide-slate-200">
+                        <!-- Dynamic rows inserted here -->
+                        <tr>
+                            <td colspan="9" class="text-center py-12 text-slate-400">
+                                <i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>
+                                데이터를 불러오는 중입니다...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: Add / Edit Project -->
+    <div id="project-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden my-8">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 id="modal-title" class="font-bold text-lg">신규 투자사업 등록</h3>
+                <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="project-form" onsubmit="handleProjectSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="project-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">프로젝트명 <span class="text-red-500">*</span></label>
+                    <input type="text" id="form-name" required placeholder="예: #2 라인 노후 유압펌프 교체" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">사업 구분 <span class="text-red-500">*</span></label>
+                        <select id="form-type" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="신규도입">신규도입</option>
+                            <option value="노후교체">노후교체</option>
+                            <option value="합리화/개조">합리화/개조</option>
+                            <option value="안전/환경">안전/환경</option>
+                            <option value="기타">기타</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">진행 상태 <span class="text-red-500">*</span></label>
+                        <select id="form-status" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="검토중">검토중</option>
+                            <option value="승인완료">승인완료</option>
+                            <option value="발주완료">발주완료</option>
+                            <option value="시공/입고">시공/입고</option>
+                            <option value="시운전">시운전</option>
+                            <option value="자산화/완료">자산화/완료</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">배정 예산 (만원) <span class="text-red-500">*</span></label>
+                        <input type="number" id="form-budget" min="0" required placeholder="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">담당 PM <span class="text-red-500">*</span></label>
+                        <input type="text" id="form-pm" required placeholder="예: 김설비 과장" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">시작일</label>
+                        <input type="date" id="form-start-date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">목표 완료일</label>
+                        <input type="date" id="form-target-date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">주요 협력업체</label>
+                        <input type="text" id="form-vendor" placeholder="예: (주)한국설비테크" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">고정자산 번호 (선택)</label>
+                        <input type="text" id="form-asset-no" placeholder="예: FA-2026-081" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">사업 사양 및 개요</label>
+                    <textarea id="form-description" rows="3" placeholder="투자목적, 주요 변경 사양, ROI 검토 내용 등" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 flex justify-end space-x-3">
+                    <button type="button" onclick="closeProjectModal()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50 transition">취소</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm shadow transition">저장하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Project Detail & Budget Execution Management -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden my-8 max-h-[90vh] flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="detail-type-badge" class="bg-indigo-500/30 text-indigo-200 text-xs px-2 py-0.5 rounded border border-indigo-400/30">구분</span>
+                        <h3 id="detail-name" class="font-bold text-lg">프로젝트 세부 현황</h3>
+                    </div>
+                </div>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content (Scrollable) -->
+            <div class="p-6 overflow-y-auto custom-scrollbar space-y-6 flex-1">
+                
+                <!-- Lifecycle Progress Bar -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-3">생애주기 진행 단계</h4>
+                    <div id="lifecycle-stepper" class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center text-xs">
+                        <!-- Dynamic stepper pills inserted here -->
+                    </div>
+                </div>
+
+                <!-- Basic Info Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">담당 PM</span>
+                        <span id="detail-pm" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">협력업체</span>
+                        <span id="detail-vendor" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">고정자산 번호</span>
+                        <span id="detail-asset-no" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">배정 예산</span>
+                        <span id="detail-budget" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">현재 총 집행액</span>
+                        <span id="detail-executed" class="font-semibold text-emerald-600">-</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 block">사업 기간</span>
+                        <span id="detail-period" class="font-semibold text-slate-800">-</span>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-1">개요 및 주요 사양</h4>
+                    <p id="detail-description" class="text-sm bg-slate-50 p-3 rounded-lg border border-slate-200 text-slate-700 whitespace-pre-line">-</p>
+                </div>
+
+                <!-- Budget Execution (Payments) Section -->
+                <div class="pt-4 border-t border-slate-200">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-bold text-slate-800 text-base flex items-center space-x-2">
+                            <i class="fa-solid fa-money-check-dollar text-indigo-600"></i>
+                            <span>단계별 대금 집행 내역</span>
+                        </h4>
+                        <button onclick="togglePaymentForm()" class="text-xs bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded-lg font-semibold transition">
+                            <i class="fa-solid fa-plus mr-1"></i>집행 건 추가
+                        </button>
+                    </div>
+
+                    <!-- Add Payment Form (Collapsible) -->
+                    <form id="payment-form" onsubmit="handlePaymentSubmit(event)" class="hidden bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 mb-4 space-y-3">
+                        <h5 class="text-xs font-bold text-indigo-900">신규 집행 등록</h5>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="pay-item" required placeholder="항목명 (예: 선급금 30%)" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none bg-white">
+                            <input type="number" id="pay-amount" required min="0" placeholder="금액 (만원)" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none bg-white">
+                            <input type="date" id="pay-date" required class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none bg-white">
+                            <select id="pay-status" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none bg-white">
+                                <option value="지급완료">지급완료</option>
+                                <option value="지급예정">지급예정</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" onclick="togglePaymentForm()" class="px-3 py-1 text-xs border border-slate-300 rounded bg-white">취소</button>
+                            <button type="submit" class="px-3 py-1 text-xs bg-indigo-600 text-white rounded hover:bg-indigo-700">등록</button>
+                        </div>
+                    </form>
+
+                    <!-- Payments Table -->
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 font-semibold uppercase">
+                                <tr>
+                                    <th class="p-2.5">항목명</th>
+                                    <th class="p-2.5 text-right">금액 (만원)</th>
+                                    <th class="p-2.5">지급일자</th>
+                                    <th class="p-2.5">상태</th>
+                                    <th class="p-2.5 text-center">삭제</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-table-body" class="divide-y divide-slate-200">
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-slate-400">등록된 집행 내역이 없습니다.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="closeDetailModal()" class="px-4 py-2 bg-slate-800 text-white text-sm rounded-lg hover:bg-slate-900 transition">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2"></div>
+
+    <!-- Firebase Integration Module Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // User Provided Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDAy9vkCfDWUV_0wgzjiwNvZUBehOvRGPA",
+            authDomain: "index-1539e.firebaseapp.com",
+            projectId: "index-1539e",
+            storageBucket: "index-1539e.firebasestorage.app",
+            messagingSenderId: "614835154464",
+            appId: "1:614835154464:web:53606fbc7f996495505645",
+            measurementId: "G-8BLKY036GT"
+        };
+
+        // APP State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let projectsData = [];
+        let activeDetailProjectId = null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : (firebaseConfig.projectId || 'facility-capex-app');
+        
+        async function initApp() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authentication with multi-tier fallback
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        try {
+                            const userCred = await signInWithCustomToken(auth, __initial_auth_token);
+                            currentUser = userCred.user;
+                        } catch (customErr) {
+                            console.warn("Custom token auth failed for this config, trying anonymous auth:", customErr);
+                            const userCred = await signInAnonymously(auth);
+                            currentUser = userCred.user;
+                        }
+                    } else {
+                        const userCred = await signInAnonymously(auth);
+                        currentUser = userCred.user;
+                    }
+                } catch (authErr) {
+                    console.warn("Firebase Auth not enabled or misconfigured in Firebase Console:", authErr);
+                }
+
+                const userBadge = document.getElementById('user-id-display');
+                if (currentUser) {
+                    userBadge.innerText = `ID: ${currentUser.uid.substring(0, 8)}...`;
+                } else {
+                    userBadge.innerText = `DB 연결됨 (Auth 미설정)`;
+                }
+                
+                // Firestore Subscription (Rule 1: Path /artifacts/{appId}/public/data/projects)
+                subscribeProjects();
+
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                showToast("Firebase 연결 오류가 발생했습니다.", "error");
+                loadFallbackData();
+            }
+        }
+
+        function subscribeProjects() {
+            if (!db) return;
+            
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+
+            // Listen to real-time changes and auto-render table
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach((docSnap) => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                
+                // Sort by target date in JS memory
+                list.sort((a, b) => new Date(a.targetDate || '2099-12-31') - new Date(b.targetDate || '2099-12-31'));
+                
+                projectsData = list;
+                renderUI();
+
+                // Refresh detail modal if open
+                if (activeDetailProjectId) {
+                    const updatedProj = projectsData.find(p => p.id === activeDetailProjectId);
+                    if (updatedProj) renderDetailModalContent(updatedProj);
+                }
+            }, (error) => {
+                console.error("Firestore onSnapshot Error:", error);
+                showToast("데이터 실시간 동기화 오류", "error");
+            });
+        }
+
+        window.saveProjectToFirestore = async function(projectObj) {
+            if (!db) {
+                // Fallback in-memory state
+                if (projectObj.id) {
+                    const idx = projectsData.findIndex(p => p.id === projectObj.id);
+                    if (idx !== -1) projectsData[idx] = { ...projectsData[idx], ...projectObj };
+                } else {
+                    projectObj.id = 'demo-' + Date.now();
+                    projectObj.payments = projectObj.payments || [];
+                    projectsData.push(projectObj);
+                }
+                renderUI();
+                return true;
+            }
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+                if (projectObj.id) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', projectObj.id);
+                    const { id, ...dataToUpdate } = projectObj;
+                    await updateDoc(docRef, dataToUpdate);
+                    showToast("성공적으로 수정되었습니다.", "success");
+                } else {
+                    delete projectObj.id;
+                    projectObj.payments = [];
+                    projectObj.createdAt = new Date().toISOString();
+                    await addDoc(colRef, projectObj);
+                    showToast("신규 프로젝트가 등록되었습니다.", "success");
+                }
+                return true;
+            } catch (err) {
+                console.error("Save error:", err);
+                showToast("저장 도중 오류가 발생했습니다.", "error");
+                return false;
+            }
+        };
+
+        window.deleteProjectFromFirestore = async function(id) {
+            if (!db) {
+                projectsData = projectsData.filter(p => p.id !== id);
+                renderUI();
+                showToast("삭제되었습니다.", "info");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', id);
+                await deleteDoc(docRef);
+                showToast("프로젝트가 삭제되었습니다.", "info");
+            } catch (err) {
+                console.error("Delete error:", err);
+                showToast("삭제 중 오류 발생", "error");
+            }
+        };
+
+        window.addPaymentToProject = async function(projectId, paymentItem) {
+            const proj = projectsData.find(p => p.id === projectId);
+            if (!proj) return;
+
+            const payments = proj.payments || [];
+            payments.push(paymentItem);
+
+            if (!db) {
+                proj.payments = payments;
+                renderUI();
+                if (activeDetailProjectId === projectId) renderDetailModalContent(proj);
+                showToast("집행 항목이 추가되었습니다.", "success");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', projectId);
+                await updateDoc(docRef, { payments: payments });
+                showToast("집행 내역이 저장되었습니다.", "success");
+            } catch (err) {
+                console.error("Payment add error:", err);
+                showToast("집행 내역 추가 오류", "error");
+            }
+        };
+
+        window.deletePaymentFromProject = async function(projectId, paymentIndex) {
+            const proj = projectsData.find(p => p.id === projectId);
+            if (!proj) return;
+
+            const payments = [...(proj.payments || [])];
+            payments.splice(paymentIndex, 1);
+
+            if (!db) {
+                proj.payments = payments;
+                renderUI();
+                if (activeDetailProjectId === projectId) renderDetailModalContent(proj);
+                showToast("집행 항목이 삭제되었습니다.", "info");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', projectId);
+                await updateDoc(docRef, { payments: payments });
+                showToast("집행 항목이 삭제되었습니다.", "info");
+            } catch (err) {
+                console.error("Payment delete error:", err);
+            }
+        };
+
+        function loadFallbackData() {
+            projectsData = [
+                {
+                    id: 'demo-1',
+                    name: '#1 라인 가공기 메인스핀들 교체 및 성능개선',
+                    type: '노후교체',
+                    status: '발주완료',
+                    budget: 12000,
+                    pm: '박진수 책임',
+                    vendor: '(주)글로벌공구',
+                    startDate: '2026-07-01',
+                    targetDate: '2026-09-15',
+                    assetNo: 'FA-2026-003',
+                    description: '생산 가동율 증대를 위해 노후 진동 스핀들 수리 및 고밀도 툴 교체 작업.',
+                    payments: [
+                        { item: '선급금 (30%)', amount: 3600, date: '2026-07-10', status: '지급완료' },
+                        { item: '중도금 (40%)', amount: 4800, date: '2026-08-20', status: '지급예정' }
+                    ]
+                },
+                {
+                    id: 'demo-2',
+                    name: '공장 3동 친환경 배기가스 세정설비(SCR) 신설',
+                    type: '안전/환경',
+                    status: '시공/입고',
+                    budget: 35000,
+                    pm: '이환경 선임',
+                    vendor: '에코텍엔지니어링',
+                    startDate: '2026-05-15',
+                    targetDate: '2026-10-30',
+                    assetNo: 'FA-2026-012',
+                    description: '대기환경보전법 개정에 따른 유해가스 저감 장치 추가 도입.',
+                    payments: [
+                        { item: '계약금', amount: 10000, date: '2026-05-20', status: '지급완료' },
+                        { item: '현장 입고 1차분', amount: 15000, date: '2026-08-01', status: '지급완료' }
+                    ]
+                },
+                {
+                    id: 'demo-3',
+                    name: '스마트 로봇 팔레타이징 신규 자동화 시스템',
+                    type: '신규도입',
+                    status: '검토중',
+                    budget: 28000,
+                    pm: '정로봇 과장',
+                    vendor: '현대로보틱스',
+                    startDate: '2026-09-01',
+                    targetDate: '2026-12-20',
+                    assetNo: '',
+                    description: '물류 출하 라인 인력 절감 및 포장 생산성 향상을 위한 다관절 로봇 도입 검토건.',
+                    payments: []
+                }
+            ];
+            renderUI();
+        }
+
+        // Initialize on DOM Ready
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+
+    <script>
+        // Global UI Render Functions
+        const STAGES = ['검토중', '승인완료', '발주완료', '시공/입고', '시운전', '자산화/완료'];
+
+        function renderUI() {
+            renderKPIs();
+            renderTable();
+        }
+
+        // Calculate and Render KPI Metrics
+        function renderKPIs() {
+            const totalCount = window.projectsData ? window.projectsData.length : 0;
+            let totalBudget = 0;
+            let totalExecuted = 0;
+
+            if (window.projectsData) {
+                window.projectsData.forEach(p => {
+                    totalBudget += Number(p.budget || 0);
+                    const paid = (p.payments || [])
+                        .filter(pay => pay.status === '지급완료')
+                        .reduce((sum, pay) => sum + Number(pay.amount || 0), 0);
+                    totalExecuted += paid;
+                });
+            }
+
+            const executionRate = totalBudget > 0 ? Math.round((totalExecuted / totalBudget) * 100) : 0;
+
+            document.getElementById('kpi-total-count').innerHTML = `${totalCount.toLocaleString()} <span class="text-sm font-normal text-slate-500">건</span>`;
+            document.getElementById('kpi-total-budget').innerHTML = `${totalBudget.toLocaleString()} <span class="text-sm font-normal text-slate-500">만원</span>`;
+            document.getElementById('kpi-total-executed').innerHTML = `${totalExecuted.toLocaleString()} <span class="text-sm font-normal text-slate-500">만원</span>`;
+            document.getElementById('kpi-execution-rate-text').innerText = `${executionRate}%`;
+            document.getElementById('kpi-execution-rate-bar').style.width = `${Math.min(executionRate, 100)}%`;
+        }
+
+        function getFilteredProjects() {
+            const search = (document.getElementById('search-input').value || '').toLowerCase();
+            const typeFilter = document.getElementById('filter-type').value;
+            const statusFilter = document.getElementById('filter-status').value;
+
+            return (window.projectsData || []).filter(p => {
+                const matchesSearch = !search || 
+                    (p.name || '').toLowerCase().includes(search) || 
+                    (p.pm || '').toLowerCase().includes(search) ||
+                    (p.vendor || '').toLowerCase().includes(search);
+                const matchesType = !typeFilter || p.type === typeFilter;
+                const matchesStatus = !statusFilter || p.status === statusFilter;
+
+                return matchesSearch && matchesType && matchesStatus;
+            });
+        }
+
+        function applyFilters() {
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-type').value = '';
+            document.getElementById('filter-status').value = '';
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('projects-table-body');
+            const filtered = getFilteredProjects();
+
+            document.getElementById('filtered-count-badge').innerText = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center py-12 text-slate-400">
+                            <i class="fa-regular fa-folder-open text-3xl mb-2 block"></i>
+                            검색 조건에 맞는 투자사업이 없습니다.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const executed = (p.payments || [])
+                    .filter(pay => pay.status === '지급완료')
+                    .reduce((sum, pay) => sum + Number(pay.amount || 0), 0);
+                const budget = Number(p.budget || 0);
+                const rate = budget > 0 ? Math.min(Math.round((executed / budget) * 100), 100) : 0;
+
+                const statusColor = getStatusBadgeColor(p.status);
+                const typeColor = getTypeBadgeColor(p.type);
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition duration-150">
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}">
+                                ${p.status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${typeColor}">
+                                ${p.type}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-semibold text-slate-900 hover:text-indigo-600 cursor-pointer" onclick="openDetailModal('${p.id}')">
+                                ${escapeHtml(p.name)}
+                            </div>
+                            ${p.vendor ? `<div class="text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-building text-[10px] mr-1"></i>${escapeHtml(p.vendor)}</div>` : ''}
+                        </td>
+                        <td class="px-6 py-4 text-right font-medium text-slate-700">
+                            ${budget.toLocaleString()}
+                        </td>
+                        <td class="px-6 py-4 text-right font-medium text-emerald-600">
+                            ${executed.toLocaleString()}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <div class="w-16 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-indigo-600 h-1.5 rounded-full" style="width: ${rate}%"></div>
+                                </div>
+                                <span class="text-xs text-slate-500 font-mono">${rate}%</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-slate-600">
+                            ${escapeHtml(p.pm || '-')}
+                        </td>
+                        <td class="px-6 py-4 text-slate-500 text-xs font-mono">
+                            ${p.targetDate || '-'}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <button onclick="openDetailModal('${p.id}')" title="집행/상세 관리" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </button>
+                                <button onclick="editProject('${p.id}')" title="수정" class="p-1.5 text-slate-600 hover:bg-slate-100 rounded">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="confirmDeleteProject('${p.id}')" title="삭제" class="p-1.5 text-red-500 hover:bg-red-50 rounded">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function getStatusBadgeColor(status) {
+            switch (status) {
+                case '검토중': return 'bg-amber-100 text-amber-800 border border-amber-200';
+                case '승인완료': return 'bg-blue-100 text-blue-800 border border-blue-200';
+                case '발주완료': return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
+                case '시공/입고': return 'bg-purple-100 text-purple-800 border border-purple-200';
+                case '시운전': return 'bg-cyan-100 text-cyan-800 border border-cyan-200';
+                case '자산화/완료': return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                default: return 'bg-slate-100 text-slate-800';
+            }
+        }
+
+        function getTypeBadgeColor(type) {
+            switch (type) {
+                case '신규도입': return 'bg-sky-50 text-sky-700 border border-sky-200';
+                case '노후교체': return 'bg-orange-50 text-orange-700 border border-orange-200';
+                case '합리화/개조': return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                case '안전/환경': return 'bg-rose-50 text-rose-700 border border-rose-200';
+                default: return 'bg-slate-50 text-slate-600 border border-slate-200';
+            }
+        }
+
+        // Helper: Escape HTML
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Modal Handlers
+        function openProjectModal() {
+            document.getElementById('modal-title').innerText = '신규 투자사업 등록';
+            document.getElementById('project-form').reset();
+            document.getElementById('project-id').value = '';
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        function closeProjectModal() {
+            document.getElementById('project-modal').classList.add('hidden');
+        }
+
+        function editProject(id) {
+            const proj = window.projectsData.find(p => p.id === id);
+            if (!proj) return;
+
+            document.getElementById('modal-title').innerText = '투자사업 정보 수정';
+            document.getElementById('project-id').value = proj.id;
+            document.getElementById('form-name').value = proj.name || '';
+            document.getElementById('form-type').value = proj.type || '신규도입';
+            document.getElementById('form-status').value = proj.status || '검토중';
+            document.getElementById('form-budget').value = proj.budget || 0;
+            document.getElementById('form-pm').value = proj.pm || '';
+            document.getElementById('form-start-date').value = proj.startDate || '';
+            document.getElementById('form-target-date').value = proj.targetDate || '';
+            document.getElementById('form-vendor').value = proj.vendor || '';
+            document.getElementById('form-asset-no').value = proj.assetNo || '';
+            document.getElementById('form-description').value = proj.description || '';
+
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        async function handleProjectSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('project-id').value;
+            const projectObj = {
+                id: id || undefined,
+                name: document.getElementById('form-name').value,
+                type: document.getElementById('form-type').value,
+                status: document.getElementById('form-status').value,
+                budget: Number(document.getElementById('form-budget').value || 0),
+                pm: document.getElementById('form-pm').value,
+                startDate: document.getElementById('form-start-date').value,
+                targetDate: document.getElementById('form-target-date').value,
+                vendor: document.getElementById('form-vendor').value,
+                assetNo: document.getElementById('form-asset-no').value,
+                description: document.getElementById('form-description').value
+            };
+
+            const success = await window.saveProjectToFirestore(projectObj);
+            if (success) {
+                closeProjectModal();
+            }
+        }
+
+        function confirmDeleteProject(id) {
+            if (customConfirm("해당 투자사업을 정말로 삭제하시겠습니까? 관련 집행 기록이 함께 제거됩니다.")) {
+                window.deleteProjectFromFirestore(id);
+            }
+        }
+
+        // Detail & Expense Modal Functions
+        function openDetailModal(id) {
+            window.activeDetailProjectId = id;
+            const proj = window.projectsData.find(p => p.id === id);
+            if (!proj) return;
+
+            renderDetailModalContent(proj);
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            window.activeDetailProjectId = null;
+            document.getElementById('detail-modal').classList.add('hidden');
+            document.getElementById('payment-form').classList.add('hidden');
+        }
+
+        function renderDetailModalContent(proj) {
+            document.getElementById('detail-name').innerText = proj.name;
+            document.getElementById('detail-type-badge').innerText = proj.type;
+            document.getElementById('detail-pm').innerText = proj.pm || '-';
+            document.getElementById('detail-vendor').innerText = proj.vendor || '-';
+            document.getElementById('detail-asset-no').innerText = proj.assetNo || '미발급';
+            
+            const budget = Number(proj.budget || 0);
+            const executed = (proj.payments || [])
+                .filter(pay => pay.status === '지급완료')
+                .reduce((sum, pay) => sum + Number(pay.amount || 0), 0);
+
+            document.getElementById('detail-budget').innerText = `${budget.toLocaleString()} 만원`;
+            document.getElementById('detail-executed').innerText = `${executed.toLocaleString()} 만원 (${budget > 0 ? Math.round((executed/budget)*100) : 0}%)`;
+            document.getElementById('detail-period').innerText = `${proj.startDate || '?'} ~ ${proj.targetDate || '?'}`;
+            document.getElementById('detail-description').innerText = proj.description || '등록된 개요 설명이 없습니다.';
+
+            // Render Lifecycle Stepper
+            const currentStageIdx = STAGES.indexOf(proj.status);
+            const stepperHtml = STAGES.map((stage, idx) => {
+                let activeClass = 'bg-slate-200 text-slate-500 border-slate-300';
+                if (idx === currentStageIdx) {
+                    activeClass = 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-300 border-indigo-600';
+                } else if (idx < currentStageIdx) {
+                    activeClass = 'bg-emerald-500 text-white font-medium border-emerald-500';
+                }
+                return `
+                    <div class="p-2 rounded-lg text-xs border ${activeClass} flex items-center justify-center space-x-1">
+                        ${idx < currentStageIdx ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        <span>${stage}</span>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('lifecycle-stepper').innerHTML = stepperHtml;
+
+            // Render Payments Table
+            const paymentsTbody = document.getElementById('payment-table-body');
+            const payments = proj.payments || [];
+
+            if (payments.length === 0) {
+                paymentsTbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-slate-400">등록된 대금 집행 내역이 없습니다.</td></tr>`;
+            } else {
+                paymentsTbody.innerHTML = payments.map((pay, idx) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-medium text-slate-800">${escapeHtml(pay.item)}</td>
+                        <td class="p-2.5 text-right font-mono font-semibold text-slate-700">${Number(pay.amount).toLocaleString()} 만원</td>
+                        <td class="p-2.5 text-slate-500 font-mono">${pay.date}</td>
+                        <td class="p-2.5">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${pay.status === '지급완료' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${pay.status}
+                            </span>
+                        </td>
+                        <td class="p-2.5 text-center">
+                            <button onclick="window.deletePaymentFromProject('${proj.id}', ${idx})" class="text-red-500 hover:text-red-700 p-1">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function togglePaymentForm() {
+            const form = document.getElementById('payment-form');
+            form.classList.toggle('hidden');
+        }
+
+        function handlePaymentSubmit(e) {
+            e.preventDefault();
+            if (!window.activeDetailProjectId) return;
+
+            const item = document.getElementById('pay-item').value;
+            const amount = Number(document.getElementById('pay-amount').value || 0);
+            const date = document.getElementById('pay-date').value;
+            const status = document.getElementById('pay-status').value;
+
+            window.addPaymentToProject(window.activeDetailProjectId, { item, amount, date, status });
+
+            document.getElementById('payment-form').reset();
+            togglePaymentForm();
+        }
+
+        // UI Notification Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bg = 'bg-slate-800 text-white';
+            if (type === 'success') bg = 'bg-emerald-600 text-white';
+            if (type === 'error') bg = 'bg-rose-600 text-white';
+
+            toast.className = `${bg} px-4 py-3 rounded-lg shadow-lg text-sm flex items-center space-x-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'}"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Custom confirm dialog simulation
+        function customConfirm(msg) {
+            return window.confirm ? window.confirm(msg) : true;
+        }
+    </script>
+</body>
+</html>
